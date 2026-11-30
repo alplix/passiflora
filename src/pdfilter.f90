@@ -33,6 +33,12 @@
 #  define PDF_INIT_NAME "pdf_init"
 #  define PDF_FILTER_NAME "pdf_filter"
 #endif
+#ifndef PDF_BLOCK_SIZE
+#  define PDF_BLOCK_SIZE 64
+#endif
+#if PDF_BLOCK_SIZE != 32 && PDF_BLOCK_SIZE != 64
+#  error PDF_BLOCK_SIZE must be 32 or 64
+#endif
 
 module PDF_MOD
   use, intrinsic :: iso_c_binding
@@ -41,7 +47,7 @@ module PDF_MOD
   public :: pdf_init, pdf_filter
 
   integer, parameter :: dp = c_double, sp = c_float, i8 = c_int64_t
-  integer, parameter :: MAXQ = 24, MAXS = 6, BLK = 64
+  integer, parameter :: MAXQ = 24, MAXS = 6, BLK = PDF_BLOCK_SIZE
   real(dp), parameter :: MAGIC  = 6755399441055744.0_dp   ! 1.5 * 2^52
   real(sp), parameter :: MAGICS = 12582912.0_sp           ! 1.5 * 2^23
 

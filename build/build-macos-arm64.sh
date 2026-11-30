@@ -8,6 +8,17 @@ set -e
 export PATH=/opt/homebrew/bin:$PATH
 W=${W:-$HOME/passiflora-work}
 BOINC=${BOINC:-$HOME/juniper-work/boinc-install}
+if [ -z "${PDF_BLOCK_SIZE:-}" ]; then
+  if [ "$(sysctl -n machdep.cpu.brand_string 2>/dev/null || true)" = "Apple M4 Pro" ]; then
+    PDF_BLOCK_SIZE=32
+  else
+    PDF_BLOCK_SIZE=64
+  fi
+fi
+case "$PDF_BLOCK_SIZE" in
+  32|64) ;;
+  *) echo "PDF_BLOCK_SIZE must be 32 or 64" >&2; exit 1 ;;
+esac
 P=$W/pari
 OBJ=$(basename "$(ls -d $P/O* | head -1)")
 MIN=-mmacosx-version-min=11.0
@@ -15,7 +26,7 @@ cd "$W/src"
 : > config.h
 INC="-I. -I$BOINC/include/boinc -I$BOINC/include -I$P/src/headers -I$P/$OBJ -I/opt/homebrew/include"
 rm -f *.o *.mod GetDecics_*
-gfortran -O3 -mcpu=apple-m1 -ffp-contract=off -cpp $MIN -c pdfilter.f90 -o pdfilter.o
+gfortran -O3 -mcpu=apple-m1 -ffp-contract=off -cpp -DPDF_BLOCK_SIZE="$PDF_BLOCK_SIZE" $MIN -c pdfilter.f90 -o pdfilter.o
 for f in polDiscTest_cpu TgtMartinet GetDecics; do
   clang++ -O3 -ffp-contract=off -std=c++11 -w $MIN $INC -DAPP_VERSION_CPU_STD -c -o $f.o $f.cpp
 done
