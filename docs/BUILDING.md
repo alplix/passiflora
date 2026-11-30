@@ -72,6 +72,11 @@ static). To keep the binary usable on older distributions build in an Ubuntu 22.
   `libnf_musa.so` and the vendor runtime.
 * The package builder is `build/make-release.py`; tests: `build/test-suite-unix.sh` (any Unix).
 
+The native macOS build selects a 32-lane filter block on Apple M4 Pro and retains the
+64-lane block elsewhere. Set `PDF_BLOCK_SIZE=32` or `PDF_BLOCK_SIZE=64` to override
+the selection when comparing builds. This does not change the floating-point compiler
+settings or enable the GPU.
+
 ## 4. Windows
 
 Cross-compile with MinGW-w64. PARI's `Configure` must be run on a path the Windows side can
@@ -89,3 +94,21 @@ Run each work unit of `Test/dataFiles/*.dat` (copy it to `in` in an empty direct
 binary, compare `out` with the `wu_*.out.truth` file ignoring the "Elapsed Time" line):
 `build/test-wu.sh` and `build/test-suite.sh` do that for Linux, `build/test-gpu-windows.ps1`
 and `build/test-gpu-suite-windows.ps1` for the GPU on Windows.
+
+To compare two macOS CPU builds, set `W`, `BOINC`, and `UPSTREAM` to the paths described
+above, then build and save both variants:
+
+```bash
+PDF_BLOCK_SIZE=64 bash build/build-macos-arm64.sh
+cp "$W/src/GetDecics_cpu" "$W/GetDecics-64"
+PDF_BLOCK_SIZE=32 bash build/build-macos-arm64.sh
+cp "$W/src/GetDecics_cpu" "$W/GetDecics-32"
+python3 bench/compare_cpu.py --baseline "$W/GetDecics-64" --candidate "$W/GetDecics-32" \
+  --data "$UPSTREAM/Test/dataFiles" \
+  sf3_DS-16x271-1_Grp99of2000000 sf3_DS-16x270_Grp74of3932160
+```
+
+The comparison alternates run order, reports wall and process user CPU time, and fails if
+any run exits unsuccessfully or differs from its reference output after removing the elapsed
+time line. It clears `NF_` testing switches from the child environment. Use an otherwise
+idle machine and multiple work units; a speedup on one machine is not a guarantee on others.
